@@ -1,4 +1,4 @@
-let API = 'http://localhost:8000/backend/api/api.php';
+let API = 'http://localhost:8000/backend/api/api.php/sections';
 document.addEventListener('DOMContentLoaded',()=>{
     let btnShow_form = document.querySelector('#btn-show-form');
     let form_Section = document.querySelector('#section-form');

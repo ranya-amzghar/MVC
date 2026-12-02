@@ -11,79 +11,70 @@ class SectionController
         $this->service = new SectionService();
     }
 
-    public function handleRequest(): void
+    /**
+     * GET /sections : retourne la liste de toutes les sections.
+     */
+    public function index(): void
     {
-        header('Content-Type: application/json; charset=utf-8');
+        $this->executeJsonAction(function (): void {
+            $this->jsonResponse($this->service->listerSections());
+        });
+    }
+
+    /**
+     * POST /sections : crée une nouvelle section à partir du corps JSON.
+     */
+    public function store(): void
+    {
+        $this->executeJsonAction(function (): void {
+            $input = json_decode(file_get_contents('php://input'), true);
+
+            if (!is_array($input)) {
+                throw new InvalidArgumentException('Données JSON invalides');
+            }
+
+            $this->jsonResponse($this->service->ajouterSection($input), 201);
+        });
+    }
+
+    /**
+     * Exécute une action de contrôleur avec gestion uniforme des en-têtes et exceptions.
+     */
+    private function executeJsonAction(callable $action): void
+    {
+        if (!headers_sent()) {
+            header('Content-Type: application/json; charset=utf-8');
+        }
 
         try {
-
-            // GET: SHOW SECTIONS
-            if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-
-                echo json_encode(
-                    $this->service->listerSections()
-                );
-
-                return;
-            }
-
-            // POST: ADD SECTION
-            if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
-                $input = json_decode(
-                    file_get_contents('php://input'),
-                    true
-                );
-
-                if (!is_array($input)) {
-                    throw new InvalidArgumentException(
-                        "Données JSON invalides"
-                    );
-                }
-
-                http_response_code(201);
-
-                echo json_encode(
-                    $this->service->ajouterSection($input)
-                );
-
-                return;
-            }
-
-            // OTHER METHODS
-            http_response_code(405);
-
-            echo json_encode([
-                'success' => false,
-                'message' => 'Méthode non autorisée'
-            ]);
-
+            $action();
         } catch (InvalidArgumentException $e) {
-
-            http_response_code(400);
-
-            echo json_encode([
+            $this->jsonResponse([
                 'success' => false,
-                'message' => $e->getMessage()
-            ]);
-
+                'message' => $e->getMessage(),
+            ], 400);
         } catch (PDOException $e) {
-
-            http_response_code(500);
-
-            echo json_encode([
+            $this->jsonResponse([
                 'success' => false,
-                'message' => 'Erreur MySQL'
-            ]);
-
+                'message' => 'Erreur MySQL',
+            ], 500);
         } catch (Throwable $e) {
-
-            http_response_code(500);
-
-            echo json_encode([
+            $this->jsonResponse([
                 'success' => false,
-                'message' => $e->getMessage()
-            ]);
+                'message' => $e->getMessage(),
+            ], 500);
         }
+    }
+
+    /**
+     * Envoie une réponse JSON avec le code HTTP spécifié.
+     */
+    private function jsonResponse(mixed $data, int $statusCode = 200): void
+    {
+        if (!headers_sent()) {
+            http_response_code($statusCode);
+        }
+
+        echo json_encode($data, JSON_UNESCAPED_UNICODE);
     }
 }
